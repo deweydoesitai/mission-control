@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Control | King Dewey's Command Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111827;
+            --bg-card: #1a1f2e;
+            --bg-card-hover: #232a3f;
+            --accent-cyan: #00f0ff;
+            --accent-magenta: #ff00aa;
+            --accent-gold: #ffd700;
+            --accent-green: #00ff88;
+            --accent-orange: #ff6b35;
+            --text-primary: #e4e8f1;
+            --text-secondary: #8892a6;
+            --text-muted: #4a5568;
+            --border-color: #2d3748;
+            --glow-cyan: 0 0 20px rgba(0, 240, 255, 0.4);
+            --glow-magenta: 0 0 20px rgba(255, 0, 170, 0.4);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(90deg, rgba(0,240,255,0.03) 1px, transparent 1px),
+                        linear-gradient(rgba(0,240,255,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container { position: relative; z-index: 1; max-width: 1600px; margin: 0 auto; padding: 20px; }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 30px;
+        }
+
+        .logo { display: flex; align-items: center; gap: 15px; }
+
+        .logo-icon {
+            width: 50px; height: 50px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-magenta));
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+            box-shadow: var(--glow-cyan);
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 240, 255, 0.4); }
+            50% { box-shadow: 0 0 40px rgba(0, 240, 255, 0.6), var(--glow-magenta); }
+        }
+
+        .logo h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 28px; font-weight: 700;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-magenta));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+        }
+
+        .status-bar { display: flex; align-items: center; gap: 20px; }
+
+        .status-item {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            font-size: 14px;
+        }
+
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            animation: blink 1.5s ease-in-out infinite;
+        }
+        .status-dot.online { background: var(--accent-green); box-shadow: 0 0 10px var(--accent-green); }
+        .status-dot.warning { background: var(--accent-orange); box-shadow: 0 0 10px var(--accent-orange); }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px;
+            gap: 25px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid { grid-template-columns: 1fr 1fr; }
+            .widgets-column { grid-column: span 2; }
+        }
+
+        @media (max-width: 768px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .widgets-column { grid-column: span 1; }
+            header { flex-direction: column; gap: 20px; }
+            .status-bar { flex-wrap: wrap; justify-content: center; }
+        }
+
+        .agents-column { display: flex; flex-direction: column; gap: 15px; }
+
+        .column-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px; color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .column-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border-color), transparent); }
+
+        .agent-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .agent-card::before {
+            content: '';
+            position: absolute; top: 0; left: 0;
+            width: 4px; height: 100%;
+            background: var(--agent-color, var(--accent-cyan));
+            opacity: 0.7;
+        }
+
+        .agent-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--agent-color, var(--accent-cyan));
+            transform: translateX(5px);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.1);
+        }
+
+        .agent-card[data-agent="trading"] { --agent-color: var(--accent-cyan); }
+        .agent-card[data-agent="leads"] { --agent-color: var(--accent-green); }
+        .agent-card[data-agent="marketing"] { --agent-color: var(--accent-magenta); }
+        .agent-card[data-agent="webdev"] { --agent-color: var(--accent-gold); }
+        .agent-card[data-agent="research"] { --agent-color: var(--accent-orange); }
+
+        .agent-icon { font-size: 32px; margin-bottom: 12px; }
+        .agent-name { font-family: 'Orbitron', sans-serif; font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+        .agent-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.4; }
+
+        .agent-status {
+            display: inline-flex; align-items: center; gap: 6px;
+            margin-top: 12px; padding: 4px 10px;
+            background: rgba(0, 255, 136, 0.1);
+            border-radius: 20px;
+            font-size: 11px;
+            color: var(--accent-green);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .command-center { display: flex; flex-direction: column; gap: 20px; }
+
+        .command-input-wrapper {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        .command-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px; color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .command-label::before { content: '>'; color: var(--accent-cyan); font-family: 'Share Tech Mono', monospace; }
+
+        .command-input {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px 20px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 15px;
+            color: var(--text-primary);
+            resize: none;
+            min-height: 80px;
+            transition: all 0.3s ease;
+        }
+
+        .command-input:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+        }
+        .command-input::placeholder { color: var(--text-muted); }
+
+        .command-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 15px; }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-cyan), #00a8ff);
+            color: var(--bg-primary);
+            box-shadow: 0 4px 15px rgba(0, 240, 255, 0.3);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 25px rgba(0, 240, 255, 0.5); }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+        .btn-secondary:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+
+        .terminal-wrapper {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            overflow: hidden;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 350px;
+        }
+
+        .terminal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 20px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .terminal-title {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        .terminal-dots { display: flex; gap: 6px; }
+        .terminal-dot { width: 10px; height: 10px; border-radius: 50%; }
+        .terminal-dot.red { background: #ff5f56; }
+        .terminal-dot.yellow { background: #ffbd2e; }
+        .terminal-dot.green { background: #27ca40; }
+
+        .terminal-output {
+            flex: 1;
+            padding: 20px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-y: auto;
+            max-height: 400px;
+        }
+
+        .terminal-line { margin-bottom: 8px; animation: fadeIn 0.3s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .terminal-line.system { color: var(--accent-cyan); }
+        .terminal-line.success { color: var(--accent-green); }
+        .terminal-line.error { color: #ff5f56; }
+        .terminal-line.warning { color: var(--accent-orange); }
+        .terminal-line.info { color: var(--text-secondary); }
+        .terminal-line .timestamp { color: var(--text-muted); margin-right: 10px; }
+        .terminal-line .prompt { color: var(--accent-magenta); margin-right: 8px; }
+
+        .widgets-column { display: flex; flex-direction: column; gap: 20px; }
+
+        .widget {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+        .widget:hover { border-color: var(--accent-cyan); box-shadow: 0 0 30px rgba(0, 240, 255, 0.1); }
+
+        .widget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+
+        .widget-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .widget-live {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 10px;
+            color: var(--accent-green);
+            text-transform: uppercase;
+        }
+        .widget-live::before {
+            content: '';
+            width: 6px; height: 6px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: blink 1s ease-in-out infinite;
+        }
+
+        .crypto-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .crypto-item:last-child { border-bottom: none; }
+
+        .crypto-info { display: flex; align-items: center; gap: 12px; }
+        .crypto-icon {
+            width: 36px; height: 36px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+        .crypto-name { font-weight: 600; }
+        .crypto-symbol { font-size: 12px; color: var(--text-muted); }
+        .crypto-price { text-align: right; }
+        .crypto-value { font-family: 'Share Tech Mono', monospace; font-size: 16px; font-weight: 600; }
+        .crypto-change { font-size: 12px; }
+        .crypto-change.positive { color: var(--accent-green); }
+        .crypto-change.negative { color: #ff5f56; }
+
+
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+        .stat-value { font-family: 'Orbitron', sans-serif; font-size: 24px; font-weight: 700; color: var(--accent-cyan); }
+        .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; margin-top: 5px; }
+
+        .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .quick-btn {
+            padding: 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .quick-btn:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">🦉</div>
+                <h1>MISSION CONTROL</h1>
+            </div>
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="status-dot online"></span>
+                    <span>AI Online</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot online"></span>
+                    <span>API Connected</span>
+                </div>
+                <div class="status-item">
+                    <span id="clock">--:--:--</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-grid">
+            <!-- Agents Column -->
+            <div class="agents-column">
+                <div class="column-title">Agents</div>
+                
+                <div class="agent-card" data-agent="trading" onclick="selectAgent('trading')">
+                    <div class="agent-icon">📈</div>
+                    <div class="agent-name">Trading</div>
+                    <div class="agent-desc">Crypto markets, Polymarket predictions, portfolio tracking</div>
+                    <div class="agent-status">● Active</div>
+                </div>
+
+                <div class="agent-card" data-agent="leads" onclick="selectAgent('leads')">
+                    <div class="agent-icon">🎯</div>
+                    <div class="agent-name">Leads</div>
+                    <div class="agent-desc">XLeads pipeline, contact management, follow-ups</div>
+                    <div class="agent-status">● Active</div>
+                </div>
+
+                <div class="agent-card" data-agent="marketing" onclick="selectAgent('marketing')">
+                    <div class="agent-icon">📣</div>
+                    <div class="agent-name">Marketing</div>
+                    <div class="agent-desc">SEO, content, social media, campaigns</div>
+                    <div class="agent-status">● Active</div>
+                </div>
+
+                <div class="agent-card" data-agent="webdev" onclick="selectAgent('webdev')">
+                    <div class="agent-icon">💻</div>
+                    <div class="agent-name">Web Dev</div>
+                    <div class="agent-desc">bayareahb.com, deployments, bug fixes</div>
+                    <div class="agent-status">● Active</div>
+                </div>
+
+                <div class="agent-card" data-agent="research" onclick="selectAgent('research')">
+                    <div class="agent-icon">🔍</div>
+                    <div class="agent-name">Research</div>
+                    <div class="agent-desc">Competitor analysis, market research, data gathering</div>
+                    <div class="agent-status">● Active</div>
+                </div>
+            </div>
+
+            <!-- Command Center -->
+            <div class="command-center">
+                <div class="command-input-wrapper">
+                    <div class="command-label">Enter Command</div>
+                    <textarea class="command-input" id="commandInput" placeholder="Type your command here... e.g., 'Get my lead stats' or 'Check BTC price'"></textarea>
+                    <div class="command-actions">
+                        <button class="btn btn-secondary" onclick="clearTerminal()">Clear</button>
+                        <button class="btn btn-secondary" onclick="copyCommand()">Copy</button>
+                        <button class="btn btn-primary" onclick="executeCommand()">Execute</button>
+                    </div>
+                </div>
+
+                <div class="terminal-wrapper">
+                    <div class="terminal-header">
+                        <div class="terminal-title">
+                            <div class="terminal-dots">
+                                <div class="terminal-dot red"></div>
+                                <div class="terminal-dot yellow"></div>
+                                <div class="terminal-dot green"></div>
+                            </div>
+                            <span>Output Terminal</span>
+                        </div>
+                        <div class="widget-live">Live</div>
+                    </div>
+                    <div class="terminal-output" id="terminalOutput">
+                        <div class="terminal-line system"><span class="timestamp">[SYSTEM]</span>Welcome to Mission Control v2.0</div>
+                        <div class="terminal-line info"><span class="timestamp">[INFO]</span>All systems operational. Ready for commands.</div>
+                        <div class="terminal-line info"><span class="timestamp">[INFO]</span>Type a command or click an agent to begin.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Widgets Column -->
+            <div class="widgets-column">
+                <div class="column-title">Live Data</div>
+
+                <!-- Crypto Widget -->
+                <div class="widget">
+                    <div class="widget-header">
+                        <div class="widget-title">Crypto</div>
+                        <div class="widget-live">Live</div>
+                    </div>
+                    <div id="cryptoPrices">
+                        <div class="crypto-item">
+                            <div class="crypto-info">
+                                <div class="crypto-icon" style="background: linear-gradient(135deg, #f7931a, #ffc107);">₿</div>
+                                <div>
+                                    <div class="crypto-name">Bitcoin</div>
+                                    <div class="crypto-symbol">BTC</div>
+                                </div>
+                            </div>
+                            <div class="crypto-price">
+                                <div class="crypto-value">$84,230</div>
+                                <div class="crypto-change positive">+2.4%</div>
+                            </div>
+                        </div>
+                        <div class="crypto-item">
+                            <div class="crypto-info">
+                                <div class="crypto-icon" style="background: linear-gradient(135deg, #627eea, #8fa8ff);">Ξ</div>
+                                <div>
+                                    <div class="crypto-name">Ethereum</div>
+                                    <div class="crypto-symbol">ETH</div>
+                                </div>
+                            </div>
+                            <div class="crypto-price">
+                                <div class="crypto-value">$2,180</div>
+                                <div class="crypto-change positive">+1.8%</div>
+                            </div>
+                        </div>
+                        <div class="crypto-item">
+                            <div class="crypto-info">
+                                <div class="crypto-icon" style="background: linear-gradient(135deg, #00d4aa, #00ffd4);">◆</div>
+                                <div>
+                                    <div class="crypto-name">Polygon</div>
+                                    <div class="crypto-symbol">MATIC</div>
+                                </div>
+                            </div>
+                            <div class="crypto-price">
+                                <div class="crypto-value">$0.92</div>
+                                <div class="crypto-change negative">-0.5%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- Quick Stats -->
+                <div class="widget">
+                    <div class="widget-header">
+                        <div class="widget-title">Quick Stats</div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value" id="leadsCount">--</div>
+                            <div class="stat-label">Leads</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="dealsCount">--</div>
+                            <div class="stat-label">Deals</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="revenueCount">$0</div>
+                            <div class="stat-label">Revenue</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="tasksCount">0</div>
+                            <div class="stat-label">Tasks</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="widget">
+                    <div class="widget-header">
+                        <div class="widget-title">Quick Actions</div>
+                    </div>
+                    <div class="quick-actions">
+                        <button class="quick-btn" onclick="quickAction('crypto')">₿ Crypto</button>
+                        <button class="quick-btn" onclick="quickAction('remind')">⏰ Remind</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Clock
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', { hour12: false });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Terminal output functions
+        function addLine(text, type = 'info') {
+            const terminal = document.getElementById('terminalOutput');
+            const line = document.createElement('div');
+            line.className = `terminal-line ${type}`;
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            line.innerHTML = `<span class="timestamp">[${time}]</span>${text}`;
+            terminal.appendChild(line);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function clearTerminal() {
+            document.getElementById('terminalOutput').innerHTML = '';
+            addLine('Terminal cleared.', 'system');
+        }
+
+        // Agent selection
+        function selectAgent(agent) {
+            const commands = {
+                trading: 'Show me the current crypto market status and Polymarket positions',
+                leads: 'Show me the lead pipeline status and recent activity',
+                marketing: 'What SEO tasks and marketing campaigns do we have pending?',
+                webdev: 'Check the status of bayareahb.com and any pending deployments',
+                research: 'Run a competitor analysis for real estate wholesalers in Tampa'
+            };
+            document.getElementById('commandInput').value = commands[agent];
+            addLine(`Selected ${agent.toUpperCase()} agent`, 'system');
+        }
+
+        // Quick actions
+        function quickAction(action) {
+            const commands = {
+                leads: 'Get my lead stats from XLeads',
+                crypto: 'Show me current crypto prices',
+                remind: 'Set a reminder for tomorrow at 9am to review leads'
+            };
+            executeCommand(commands[action]);
+        }
+
+        // Copy command to clipboard
+        function copyCommand() {
+            const input = document.getElementById('commandInput');
+            const cmd = input.value.trim();
+            if (!cmd) {
+                addLine('No command to copy!', 'warning');
+                return;
+            }
+            navigator.clipboard.writeText(cmd).then(() => {
+                addLine('Command copied to clipboard!', 'success');
+                addLine('Paste it in chat with Dewey to execute.', 'info');
+            }).catch(() => {
+                addLine('Failed to copy. Select manually.', 'error');
+            });
+        }
+
+        // Execute command
+        function executeCommand(customCmd) {
+            const input = document.getElementById('commandInput');
+            const cmd = customCmd || input.value.trim();
+            if (!cmd) return;
+
+            addLine(`> ${cmd}`, 'prompt');
+            input.value = '';
+            addLine('-----------------------------------', 'info');
+            addLine('TO RUN THIS COMMAND:', 'system');
+            addLine('1. Copy the command above', 'info');
+            addLine('2. Paste in chat with Dewey', 'info');
+            addLine('3. He\'ll execute it and return results!', 'info');
+            addLine('-----------------------------------', 'info');
+        }
+
+        // Enter key to submit
+        document.getElementById('commandInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                executeCommand();
+            }
+        });
+
+        // Fetch live crypto prices
+        async function fetchCryptoPrices() {
+            try {
+                const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,matic-network&vs_currencies=usd&include_24hr_change=true');
+                const data = await response.json();
+                
+                const prices = {
+                    bitcoin: { name: 'Bitcoin', symbol: 'BTC', icon: '₿', color: 'linear-gradient(135deg, #f7931a, #ffc107)' },
+                    ethereum: { name: 'Ethereum', symbol: 'ETH', icon: 'Ξ', color: 'linear-gradient(135deg, #627eea, #8fa8ff)' },
+                    'matic-network': { name: 'Polygon', symbol: 'MATIC', icon: '◆', color: 'linear-gradient(135deg, #00d4aa, #00ffd4)' }
+                };
+
+                let html = '';
+                for (const [id, info] of Object.entries(prices)) {
+                    if (data[id]) {
+                        const price = data[id].usd.toLocaleString();
+                        const change = data[id].usd_24h_change.toFixed(2);
+                        const changeClass = change >= 0 ? 'positive' : 'negative';
+                        html += `
+                            <div class="crypto-item">
+                                <div class="crypto-info">
+                                    <div class="crypto-icon" style="background: ${info.color};">${info.icon}</div>
+                                    <div>
+                                        <div class="crypto-name">${info.name}</div>
+                                        <div class="crypto-symbol">${info.symbol}</div>
+                                    </div>
+                                </div>
+                                <div class="crypto-price">
+                                    <div class="crypto-value">$${price}</div>
+                                    <div class="crypto-change ${changeClass}">${change >= 0 ? '+' : ''}${change}%</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                document.getElementById('cryptoPrices').innerHTML = html;
+            } catch (e) {
+                console.log('Using demo crypto data');
+            }
+        }
+
+        // Initial fetch
+        fetchCryptoPrices();
+
+        // Refresh every 60 seconds
+        setInterval(() => {
+            fetchCryptoPrices();
+        }, 60000);
+    </script>
+</body>
+</html>
